@@ -16,6 +16,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from api.router import api_router
+from schemas.auth import Credentials, RegistrationRequest
+from schemas.records import CreateRecordRequest, UpdateRecordRequest
+
+
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 DATA_DIR = APP_DIR / "data"
@@ -177,60 +182,44 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path == "/api/auth/status":
-            self.handle_auth_status()
-            return
-        if parsed.path == "/api/auth/me":
-            user = self.require_user()
-            if user is not None:
-                self.send_json({"id": user["id"], "email": user["email"]})
-            return
-        if parsed.path.startswith("/api/") and self.require_user() is None:
-            return
-        if parsed.path == "/api/overview":
-            self.handle_overview()
-            return
-        if parsed.path == "/api/records":
-            self.handle_list_records(parse_qs(parsed.query))
-            return
-        if parsed.path.startswith("/api/records/"):
-            self.handle_get_record(parsed.path.removeprefix("/api/records/"))
-            return
-        if parsed.path == "/api/projects":
-            self.handle_list_projects()
-            return
-        if parsed.path.startswith("/api/projects/"):
-            self.handle_get_project(parsed.path.removeprefix("/api/projects/"))
+        if self.dispatch_api("GET", parsed.path, parsed.query):
             return
         self.serve_static(parsed.path)
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path in {"/api/auth/register", "/api/auth/create-account"}:
-            self.handle_register()
-            return
-        if parsed.path == "/api/auth/login":
-            self.handle_login()
-            return
-        if parsed.path == "/api/auth/logout":
-            self.handle_logout()
-            return
-        if parsed.path.startswith("/api/") and self.require_user() is None:
-            return
-        if parsed.path == "/api/records":
-            self.handle_create_record()
-            return
-        self.send_json({"error": "Not found"}, status=404)
+        if not self.dispatch_api("POST", parsed.path, parsed.query):
+            self.send_error(404, "Not found")
 
     def do_PATCH(self) -> None:
         parsed = urlparse(self.path)
-        if self.require_user() is None:
-            return
-        prefix = "/api/records/"
-        if parsed.path.startswith(prefix):
-            self.handle_update_record(parsed.path.removeprefix(prefix))
-            return
-        self.send_json({"error": "Not found"}, status=404)
+        if not self.dispatch_api("PATCH", parsed.path, parsed.query):
+            self.send_error(404, "Not found")
+
+    def dispatch_api(self, method: str, path: str, query: str = "") -> bool:
+        if not path.startswith("/api/"):
+            return False
+
+        route = api_router.resolve(method, path)
+        if route is None:
+            self.send_json({"error": "Not found"}, status=404)
+            return True
+        if route.protected and self.require_user() is None:
+            return True
+
+        handler = getattr(self, route.handler_name)
+        if route.handler_name == "handle_auth_me":
+            user = self.get_session_user()
+            if user is not None:
+                self.send_json({"id": user["id"], "email": user["email"]})
+        elif route.handler_name == "handle_list_records":
+            handler(parse_qs(query))
+        elif route.handler_name in {"handle_get_project", "handle_get_record", "handle_update_record"}:
+            handler(*route.params.values())
+        else:
+            handler()
+
+        return True
 
     def log_message(self, format_string: str, *args: object) -> None:
         print(f"[{self.log_date_time_string()}] {format_string % args}")
@@ -310,13 +299,7 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
     def handle_register(self) -> None:
         try:
-            payload = self.read_json_body()
-            email = self.required_text(payload, "email", max_length=254).lower()
-            password = self.required_text(payload, "password", max_length=128)
-            if "@" not in email or email.endswith("@") or email.startswith("@"):
-                raise ValueError("Enter a valid sample email address")
-            if len(password) < 12:
-                raise ValueError("Password must be at least 12 characters")
+            request = RegistrationRequest.from_payload(self.read_json_body())
 
             with connect_database() as connection:
                 existing_user = connection.execute(
@@ -329,14 +312,14 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
                 user_id = f"user-{secrets.token_hex(12)}"
                 salt = secrets.token_bytes(16)
                 password_hash = hashlib.pbkdf2_hmac(
-                    "sha256", password.encode("utf-8"), salt, PASSWORD_ROUNDS
+                    "sha256", request.password.encode("utf-8"), salt, PASSWORD_ROUNDS
                 )
                 connection.execute(
                     """INSERT INTO users (id, email, password_salt, password_hash, created_at)
                        VALUES (?, ?, ?, ?, ?)""",
                     (
                         user_id,
-                        email,
+                        request.email,
                         salt.hex(),
                         password_hash.hex(),
                         now_utc(),
@@ -352,9 +335,7 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
     def handle_login(self) -> None:
         try:
-            payload = self.read_json_body()
-            email = self.required_text(payload, "email", max_length=254).lower()
-            password = self.required_text(payload, "password", max_length=128)
+            request = Credentials.from_payload(self.read_json_body())
         except ValueError as exc:
             self.send_json({"error": str(exc)}, status=400)
             return
@@ -362,7 +343,7 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
         with connect_database() as connection:
             user = connection.execute(
                 "SELECT id, password_salt, password_hash FROM users WHERE email = ?",
-                (email,),
+                (request.email,),
             ).fetchone()
 
         if user is None:
@@ -371,7 +352,7 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
         candidate = hashlib.pbkdf2_hmac(
             "sha256",
-            password.encode("utf-8"),
+            request.password.encode("utf-8"),
             bytes.fromhex(user["password_salt"]),
             PASSWORD_ROUNDS,
         )
@@ -559,29 +540,14 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
     def handle_create_record(self) -> None:
         try:
-            payload = self.read_json_body()
-            title = self.required_text(payload, "title", max_length=120)
-            summary = self.required_text(payload, "summary", max_length=1000)
-            record_type = payload.get("record_type", "note")
-            project_id = payload.get("project_id") or None
-            due_on = payload.get("due_on") or None
-
-            if record_type not in RECORD_TYPES:
-                raise ValueError("Choose a valid record type")
-            if project_id is not None and not isinstance(project_id, str):
-                raise ValueError("Project must be a valid selection")
-            if due_on is not None:
-                try:
-                    date.fromisoformat(due_on)
-                except (TypeError, ValueError) as exc:
-                    raise ValueError("Due date must use YYYY-MM-DD") from exc
+            request = CreateRecordRequest.from_payload(self.read_json_body(), RECORD_TYPES)
 
             record_id = f"rec-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')}"
             created_at = now_utc()
             with connect_database() as connection:
-                if project_id is not None:
+                if request.project_id is not None:
                     project = connection.execute(
-                        "SELECT id FROM projects WHERE id = ?", (project_id,)
+                        "SELECT id FROM projects WHERE id = ?", (request.project_id,)
                     ).fetchone()
                     if project is None:
                         raise ValueError("Selected project does not exist")
@@ -592,11 +558,11 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
                        VALUES (?, ?, ?, ?, 'open', ?, ?, ?)""",
                     (
                         record_id,
-                        title,
-                        summary,
-                        record_type,
-                        project_id,
-                        due_on,
+                        request.title,
+                        request.summary,
+                        request.record_type,
+                        request.project_id,
+                        request.due_on,
                         created_at,
                     ),
                 )
@@ -621,10 +587,7 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
     def handle_update_record(self, record_id: str) -> None:
         try:
-            payload = self.read_json_body()
-            status = payload.get("status")
-            if status not in RECORD_STATUSES:
-                raise ValueError("Choose open, waiting, or done")
+            request = UpdateRecordRequest.from_payload(self.read_json_body(), RECORD_STATUSES)
 
             updated_at = now_utc()
             with connect_database() as connection:
@@ -637,14 +600,14 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
                 connection.execute(
                     "UPDATE records SET status = ?, updated_at = ? WHERE id = ?",
-                    (status, updated_at, record_id),
+                    (request.status, updated_at, record_id),
                 )
                 connection.execute(
                     """INSERT INTO activity (record_id, event_type, detail, created_at)
                        VALUES (?, 'status_changed', ?, ?)""",
                     (
                         record_id,
-                        f"Status changed from {record['status']} to {status}",
+                        f"Status changed from {record['status']} to {request.status}",
                         updated_at,
                     ),
                 )
@@ -659,18 +622,6 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
             self.send_json(row_to_dict(updated_record) or {})
         except ValueError as exc:
             self.send_json({"error": str(exc)}, status=400)
-
-    @staticmethod
-    def required_text(payload: dict, key: str, max_length: int) -> str:
-        value = payload.get(key)
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"{key.replace('_', ' ').capitalize()} is required")
-
-        value = value.strip()
-        if len(value) > max_length:
-            raise ValueError(f"{key.replace('_', ' ').capitalize()} is too long")
-
-        return value
 
 def main() -> None:
     initialize_database()

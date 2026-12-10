@@ -46,6 +46,19 @@ database file. The next start will recreate the synthetic starter records.
 - `GET /api/records?q=...&type=...&status=...`
 - `POST /api/records` and `PATCH /api/records/{id}`
 
+## Code layout
+
+- `app/server.py` is the current HTTP server and compatibility layer.
+- `app/api/router.py` dispatches API requests to versioned route modules.
+- `app/api/v1/routes_auth.py` owns authentication route declarations.
+- `app/api/v1/routes_workspace.py` owns project and record route declarations.
+- `app/schemas/` parses and validates request payloads.
+- `app/static/` contains the browser UI.
+
+This is an incremental split, not a full layered refactor. Route handlers and
+SQLite access still live in `server.py`; they can move into services and
+repositories in later work without changing the route map or request schemas.
+
 ## Scope
 
 This is a single-user local prototype. It is not a hosted SaaS yet. It does not
