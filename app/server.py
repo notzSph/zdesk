@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local HTTP server and SQLite API for the Orbit Desk prototype."""
+"""Local HTTP server and SQLite API for the zDesk prototype."""
 
 from __future__ import annotations
 
@@ -24,13 +24,13 @@ from schemas.records import CreateRecordRequest, UpdateRecordRequest
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 DATA_DIR = APP_DIR / "data"
-DATABASE_PATH = DATA_DIR / "orbit-desk.sqlite3"
+DATABASE_PATH = DATA_DIR / "zdesk.sqlite3"
 HOST = "127.0.0.1"
 PORT = 8765
 
 RECORD_TYPES = {"note", "decision", "commitment", "deliverable"}
 RECORD_STATUSES = {"open", "waiting", "done"}
-SESSION_COOKIE = "orbit_session"
+SESSION_COOKIE = "zdesk_session"
 SESSION_HOURS = 8
 PASSWORD_ROUNDS = 310_000
 
@@ -177,8 +177,8 @@ def row_to_dict(row: sqlite3.Row | None) -> dict | None:
     return dict(row) if row is not None else None
 
 
-class OrbitDeskHandler(BaseHTTPRequestHandler):
-    server_version = "OrbitDesk/0.1"
+class zDeskHandler(BaseHTTPRequestHandler):
+    server_version = "zDesk/0.1"
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -625,13 +625,13 @@ class OrbitDeskHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     initialize_database()
-    server = ThreadingHTTPServer((HOST, PORT), OrbitDeskHandler)
-    print(f"Orbit Desk is running at http://{HOST}:{PORT}")
+    server = ThreadingHTTPServer((HOST, PORT), zDeskHandler)
+    print(f"zDesk is running at http://{HOST}:{PORT}")
     print(f"Local database: {DATABASE_PATH}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping Orbit Desk")
+        print("\nStopping zDesk")
     finally:
         server.server_close()
 

@@ -1,6 +1,6 @@
-# Orbit Desk
+# zDesk
 
-Orbit Desk is an offline-first prototype for a business second brain. It keeps
+zDesk is an offline-first prototype for a business second brain. It keeps
 projects, decisions, commitments, notes, and deliverables in one searchable
 workspace, then surfaces open items that need attention.
 
@@ -17,7 +17,7 @@ python3 app/server.py
 ```
 
 Open <http://127.0.0.1:8765>. The database is created at
-`app/data/orbit-desk.sqlite3` on first run. Create one local owner account in
+`app/data/zdesk.sqlite3` on first run. Create one local owner account in
 the browser using synthetic details such as `operator@example.test`. Stop the
 server with `Ctrl+C`.
 

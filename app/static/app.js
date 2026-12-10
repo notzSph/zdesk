@@ -27,7 +27,7 @@ const typeIcons = {
 
 let toastTimeout;
 let currentView = "today";
-let authMode = "login";
+let authMode = "register";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => {
@@ -93,7 +93,7 @@ function renderAuthMode() {
   const isRegister = authMode === "register";
   document.querySelector("#auth-title").textContent = isRegister
     ? "Create your local workspace"
-    : "Sign in to Orbit Desk";
+    : "Sign in to zDesk";
   document.querySelector("#auth-subtitle").textContent = isRegister
     ? "Set up the single owner account for this local prototype."
     : "Pick up your projects and keep the context connected.";
@@ -107,6 +107,8 @@ function renderAuthMode() {
   document.querySelector("#auth-password").autocomplete = isRegister
     ? "new-password"
     : "current-password";
+  document.querySelector("#auth-password").minLength = isRegister ? 12 : 1;
+  document.querySelector("#auth-password-hint").hidden = !isRegister;
   authMessage.textContent = "";
 }
 
@@ -136,9 +138,12 @@ async function submitAuth(event) {
   event.preventDefault();
   authMessage.textContent = "";
   const formData = new FormData(authForm);
-  const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+  const endpoint = authMode === "register"
+    ? "/api/auth/create-account"
+    : "/api/auth/login";
 
   try {
+    document.querySelector("#auth-submit").disabled = true;
     const user = await requestJson(endpoint, {
       method: "POST",
       body: JSON.stringify(Object.fromEntries(formData.entries())),
@@ -147,6 +152,8 @@ async function submitAuth(event) {
     showWorkspace(user);
   } catch (error) {
     authMessage.textContent = error.message;
+  } finally {
+    document.querySelector("#auth-submit").disabled = false;
   }
 }
 
@@ -260,7 +267,7 @@ async function loadOverview() {
   document.querySelector("#stat-projects").textContent = overview.projects.length;
   document.querySelector("#nav-open-count").textContent = counts.open;
 
-  window.orbitProjects = overview.projects;
+  window.zdeskProjects = overview.projects;
   document.querySelector("#project-list").innerHTML = overview.projects
     .map(renderProject)
     .join("");
@@ -285,7 +292,7 @@ async function loadRecords() {
   if (statusFilter.value) params.set("status", statusFilter.value);
   const query = params.toString();
   const records = await requestJson(`/api/records${query ? `?${query}` : ""}`);
-  window.orbitRecords = records;
+  window.zdeskRecords = records;
 
   const visibleRecords = records.filter((record) => record.status !== "done");
   const listRecords = currentView === "all-records" || statusFilter.value === "done"
@@ -294,7 +301,7 @@ async function loadRecords() {
   recordList.innerHTML = listRecords.map(renderRecord).join("");
   emptyState.classList.toggle("hidden", listRecords.length > 0);
   document.querySelector("#action-count").textContent = listRecords.length;
-  document.querySelector("#project-list").innerHTML = (window.orbitProjects || [])
+  document.querySelector("#project-list").innerHTML = (window.zdeskProjects || [])
     .map(renderProject)
     .join("");
 }
@@ -400,7 +407,7 @@ document.querySelector("#focus-capture").addEventListener("click", () => {
   document.querySelector("#capture-panel").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
-window.orbitProjects = [];
-window.orbitRecords = [];
+window.zdeskProjects = [];
+window.zdeskRecords = [];
 updateViewLabels();
 initializeAuth();

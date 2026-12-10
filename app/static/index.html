@@ -4,30 +4,31 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101624">
-    <title>Orbit Desk</title>
-    <link rel="stylesheet" href="/styles.css">
-    <script src="/app.js" defer></script>
+    <title>zDesk</title>
+    <link rel="stylesheet" href="/styles.css?v=2">
+    <script src="/app.js?v=2" defer></script>
   </head>
   <body>
     <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
       <div class="auth-card">
-        <a class="brand auth-brand" href="#" aria-label="Orbit Desk">
+        <a class="brand auth-brand" href="#" aria-label="zDesk">
           <span class="brand-mark">O</span>
-          <span>orbit<span class="brand-light">desk</span></span>
+          <span>zdesk<span class="brand-light">desk</span></span>
         </a>
         <p class="eyebrow auth-eyebrow">YOUR PRIVATE WORKSPACE</p>
-        <h1 id="auth-title">Sign in to Orbit Desk</h1>
-        <p class="auth-subtitle" id="auth-subtitle">Pick up your projects and keep the context connected.</p>
+        <h1 id="auth-title">Set up zDesk</h1>
+        <p class="auth-subtitle" id="auth-subtitle">Create the local owner account to open your private workspace.</p>
         <form id="auth-form" class="auth-form">
           <label for="auth-email">Email</label>
           <input id="auth-email" name="email" type="email" autocomplete="username" placeholder="operator@example.test" required>
           <label for="auth-password">Password</label>
-          <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="12" required>
+          <input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+          <small class="auth-password-hint" id="auth-password-hint">Use at least 12 characters. This account stays on this machine.</small>
           <button id="auth-submit" class="primary-button auth-submit" type="submit">Sign in</button>
           <p class="form-message" id="auth-message" role="status" aria-live="polite"></p>
         </form>
-        <p class="auth-mode-line"><span id="auth-mode-prompt">First time here?</span>
-          <button class="text-button" id="auth-mode-toggle" type="button">Create the local owner account</button>
+        <p class="auth-mode-line"><span id="auth-mode-prompt">Already set up?</span>
+          <button class="text-button" id="auth-mode-toggle" type="button">Sign in instead</button>
         </p>
         <p class="auth-footnote">This prototype stores its account and sample workspace on this machine.</p>
       </div>
@@ -35,9 +36,9 @@
 
     <div class="app-shell hidden" id="app-shell">
       <aside class="sidebar" aria-label="Main navigation">
-        <a class="brand" href="/" aria-label="Orbit Desk home">
+        <a class="brand" href="/" aria-label="zDesk home">
           <span class="brand-mark">O</span>
-          <span>orbit<span class="brand-light">desk</span></span>
+          <span>zdesk<span class="brand-light">desk</span></span>
         </a>
 
         <div class="workspace-switcher">
@@ -236,7 +237,7 @@
           </div>
 
           <footer class="page-footer">
-            <span>Orbit Desk prototype</span>
+            <span>zDesk prototype</span>
             <span><i></i> Changes save locally</span>
           </footer>
         </div>

@@ -1,1 +1,1 @@
-"""Request schemas for the Orbit Desk API."""
+"""Request schemas for the zDesk API."""

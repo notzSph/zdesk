@@ -87,6 +87,16 @@ button {
   border-color: #9ea5f3;
   box-shadow: 0 0 0 3px #6974e619;
 }
+.auth-password-hint {
+  margin-top: -3px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: .7;
+}
 .auth-submit {
   justify-content: center;
   margin-top: 8px;
