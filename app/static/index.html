@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101624">
+    <title>Orbit Desk</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <a class="brand auth-brand" href="#" aria-label="Orbit Desk">
+          <span class="brand-mark">O</span>
+          <span>orbit<span class="brand-light">desk</span></span>
+        </a>
+        <p class="eyebrow auth-eyebrow">YOUR PRIVATE WORKSPACE</p>
+        <h1 id="auth-title">Sign in to Orbit Desk</h1>
+        <p class="auth-subtitle" id="auth-subtitle">Pick up your projects and keep the context connected.</p>
+        <form id="auth-form" class="auth-form">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" name="email" type="email" autocomplete="username" placeholder="operator@example.test" required>
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="12" required>
+          <button id="auth-submit" class="primary-button auth-submit" type="submit">Sign in</button>
+          <p class="form-message" id="auth-message" role="status" aria-live="polite"></p>
+        </form>
+        <p class="auth-mode-line"><span id="auth-mode-prompt">First time here?</span>
+          <button class="text-button" id="auth-mode-toggle" type="button">Create the local owner account</button>
+        </p>
+        <p class="auth-footnote">This prototype stores its account and sample workspace on this machine.</p>
+      </div>
+    </section>
+
+    <div class="app-shell hidden" id="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="Orbit Desk home">
+          <span class="brand-mark">O</span>
+          <span>orbit<span class="brand-light">desk</span></span>
+        </a>
+
+        <div class="workspace-switcher">
+          <span class="workspace-avatar">S</span>
+          <span class="workspace-copy">
+            <strong>Sample workspace</strong>
+            <small>Personal operations</small>
+          </span>
+          <span class="switcher-chevron" aria-hidden="true">⌄</span>
+        </div>
+
+        <nav class="nav-list">
+          <a class="nav-link active" href="#today" data-view="today" data-view-title="Today">
+            <span class="nav-icon">◷</span><span>Today</span>
+            <span class="nav-count" id="nav-open-count">0</span>
+          </a>
+          <a class="nav-link" href="#projects" data-view="projects" data-view-title="Projects">
+            <span class="nav-icon">▦</span><span>Projects</span>
+          </a>
+          <a class="nav-link" href="#all-records" data-view="all-records" data-view-title="Knowledge">
+            <span class="nav-icon">⌕</span><span>Knowledge</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-section-label">WORKSPACE</div>
+        <div class="sidebar-note">
+          <span class="status-pulse"></span>
+          <span>Local sample data</span>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="user-avatar">Z</div>
+          <div class="user-copy">
+            <strong id="signed-in-email">Workspace owner</strong>
+            <small>Offline prototype</small>
+          </div>
+          <button class="more-button logout-button" type="button" id="logout-button">Sign out</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong id="view-title">Today</strong></div>
+          <div class="topbar-actions">
+            <span class="local-badge"><span></span> Local only</span>
+            <button class="icon-button" type="button" aria-label="Help">?</button>
+          </div>
+        </header>
+
+        <div class="page-wrap">
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow" id="today-date">YOUR WORKSPACE</p>
+              <h1 id="page-heading">Good morning, operator <span class="wave">✳</span></h1>
+              <p class="page-subtitle">Here’s the context that needs your attention.</p>
+            </div>
+            <button class="primary-button" type="button" id="focus-capture">
+              <span>＋</span> Capture something
+            </button>
+          </section>
+
+          <section class="stat-grid" aria-label="Workspace summary">
+            <article class="stat-card">
+              <div class="stat-top"><span>Open actions</span><span class="stat-icon indigo">↗</span></div>
+              <strong id="stat-open">0</strong>
+              <small>Items that need a next step</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Waiting</span><span class="stat-icon amber">◷</span></div>
+              <strong id="stat-waiting">0</strong>
+              <small>Paused until something changes</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Due or overdue</span><span class="stat-icon rose">!</span></div>
+              <strong id="stat-due">0</strong>
+              <small>Based on sample due dates</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Active projects</span><span class="stat-icon teal">▦</span></div>
+              <strong id="stat-projects">0</strong>
+              <small>In this sample workspace</small>
+            </article>
+          </section>
+
+          <section class="capture-panel" id="capture-panel" aria-labelledby="capture-title">
+            <div class="capture-heading">
+              <div class="capture-spark">✦</div>
+              <div>
+                <h2 id="capture-title">Quick capture</h2>
+                <p>Get the thought out of your head. Organize it as you go.</p>
+              </div>
+            </div>
+            <form id="capture-form" class="capture-form">
+              <label class="visually-hidden" for="capture-title-input">Title</label>
+              <input id="capture-title-input" name="title" maxlength="120" placeholder="What do you need to remember?" required>
+              <label class="visually-hidden" for="capture-summary-input">Short description</label>
+              <textarea id="capture-summary-input" name="summary" maxlength="1000" rows="2" placeholder="Add context, a decision, or the next action" required></textarea>
+              <div class="capture-controls">
+                <label class="select-wrap">
+                  <span class="visually-hidden">Record type</span>
+                  <select name="record_type">
+                    <option value="note">Note</option>
+                    <option value="decision">Decision</option>
+                    <option value="commitment">Commitment</option>
+                    <option value="deliverable">Deliverable</option>
+                  </select>
+                </label>
+                <label class="select-wrap project-select-wrap">
+                  <span class="visually-hidden">Project</span>
+                  <select name="project_id" id="capture-project">
+                    <option value="">No project linked</option>
+                  </select>
+                </label>
+                <label class="date-wrap">
+                  <span class="visually-hidden">Due date</span>
+                  <input type="date" name="due_on" aria-label="Due date">
+                </label>
+                <button class="capture-submit" type="submit">Save to workspace <span>↗</span></button>
+              </div>
+              <p class="form-message" id="capture-message" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <div class="content-grid">
+            <section class="panel action-panel" id="actions-panel">
+              <div class="panel-heading">
+                <div>
+                  <div class="heading-with-count"><h2>Action queue</h2><span class="tiny-count" id="action-count">0</span></div>
+                  <p>Open items, sorted by what needs attention first.</p>
+                </div>
+                <button class="text-button" type="button" data-view-link="all-records">View all <span>→</span></button>
+              </div>
+              <div class="filter-row">
+                <label class="search-box">
+                  <span aria-hidden="true">⌕</span>
+                  <input id="search-input" type="search" placeholder="Search workspace" autocomplete="off">
+                </label>
+                <label class="filter-select">
+                  <span class="visually-hidden">Filter by type</span>
+                  <select id="type-filter">
+                    <option value="">All types</option>
+                    <option value="commitment">Commitments</option>
+                    <option value="decision">Decisions</option>
+                    <option value="deliverable">Deliverables</option>
+                    <option value="note">Notes</option>
+                  </select>
+                </label>
+                <label class="filter-select">
+                  <span class="visually-hidden">Filter by status</span>
+                  <select id="status-filter">
+                    <option value="">All statuses</option>
+                    <option value="open">Open</option>
+                    <option value="waiting">Waiting</option>
+                    <option value="done">Done</option>
+                  </select>
+                </label>
+              </div>
+              <div class="record-list" id="record-list" aria-live="polite"></div>
+              <div class="empty-state hidden" id="empty-state">
+                <div class="empty-icon">⌕</div>
+                <strong>Nothing found</strong>
+                <span>Try another search or capture a new thought.</span>
+              </div>
+            </section>
+
+            <aside class="right-column">
+              <section class="panel project-panel" id="projects-panel">
+                <div class="panel-heading compact-heading">
+                  <div>
+                    <h2>Projects</h2>
+                    <p>Context grouped by active work.</p>
+                  </div>
+                  <button class="small-icon-button" type="button" data-view-link="projects" aria-label="View projects">→</button>
+                </div>
+                <div class="project-list" id="project-list"></div>
+              </section>
+
+              <section class="panel activity-panel">
+                <div class="panel-heading compact-heading">
+                  <div>
+                    <h2>Recent activity</h2>
+                    <p>A short trail of what changed.</p>
+                  </div>
+                </div>
+                <div class="activity-list" id="activity-list"></div>
+              </section>
+
+              <section class="tip-card">
+                <div class="tip-icon">✦</div>
+                <div>
+                  <strong>Keep the context connected</strong>
+                  <p>Link decisions and commitments to a project so they stay useful later.</p>
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          <footer class="page-footer">
+            <span>Orbit Desk prototype</span>
+            <span><i></i> Changes save locally</span>
+          </footer>
+        </div>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
